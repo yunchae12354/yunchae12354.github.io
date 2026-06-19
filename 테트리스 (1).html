@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Tetris Deluxe</title>
+<!-- Tailwind CSS for modern cyber layout grids -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  * { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+    -webkit-tap-highlight-color: transparent; 
+    user-select: none; 
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    background: radial-gradient(circle at 50% 0%, #160730 0%, #05020c 70%, #020105 100%);
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  
+  /* Neon Glow Effects */
+  .neon-text-cyan {
+    text-shadow: 0 0 10px rgba(0, 246, 255, 0.8), 0 0 20px rgba(0, 246, 255, 0.4);
+  }
+  .neon-text-magenta {
+    text-shadow: 0 0 10px rgba(255, 0, 229, 0.8), 0 0 20px rgba(255, 0, 229, 0.4);
+  }
+  .neon-border-cyan {
+    border-color: #00f6ff;
+    box-shadow: 0 0 15px rgba(0, 246, 255, 0.4), inset 0 0 15px rgba(0, 246, 255, 0.1);
+  }
+  .neon-border-magenta {
+    border-color: #ff00e5;
+    box-shadow: 0 0 15px rgba(255, 0, 229, 0.4), inset 0 0 15px rgba(255, 0, 229, 0.1);
+  }
+  
+  /* Golden crown glow and float animation */
+  .crown-glow {
+    filter: drop-shadow(0 0 12px #facc15) drop-shadow(0 0 25px #eab308);
+    animation: crownFloat 2s ease-in-out infinite alternate;
+  }
+  @keyframes crownFloat {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-8px) scale(1.08); }
+  }
+
+  /* Winner Text Glitch & Zoom-in Animation */
+  .winner-pop {
+    animation: winnerZoom 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+  @keyframes winnerZoom {
+    0% { transform: scale(0.3); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  
+  /* Pulse animations */
+  @keyframes pulse {
+    0%, 100% { opacity: 0.8; text-shadow: 0 0 10px #ff00e5, 0 0 20px #ff00e5; }
+    50% { opacity: 1; text-shadow: 0 0 25px #ff00e5, 0 0 50px #b400ff; }
+  }
+  .animate-pulse-glow {
+    animation: pulse 1.8s infinite alternate;
+  }
+
+  /* Custom inputs styling */
+  .neon-input {
+    background: rgba(10, 5, 25, 0.8);
+    border: 2px solid #00f6ff;
+    border-radius: 8px;
+    color: #00f6ff;
+    text-align: center;
+    outline: none;
+    box-shadow: 0 0 8px rgba(0, 246, 255, 0.3);
+    transition: all 0.3s ease;
+  }
+  .neon-input:focus {
+    border-color: #ff00e5;
+    box-shadow: 0 0 15px rgba(255, 0, 229, 0.6);
+    color: #ff00e5;
+  }
+
+  /* Scrollbar override */
+  ::-webkit-scrollbar {
+    width: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.1);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #b400ff;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body class="p-2 md:p-4 w-full h-screen flex flex-col justify-between">
+
+  <!-- Header Title -->
+  <header class="w-full text-center flex-shrink-0 py-1">
+    <h1 class="text-xl md:text-3xl font-extrabold tracking-widest bg-gradient-to-r from-cyan-400 via-pink-500 to-purple-600 bg-clip-text text-transparent filter drop-shadow-[0_0_15px_rgba(0,246,255,0.5)]">
+      NEON TETRIS DELUXE
+    </h1>
+  </header>
+
+  <!-- Main Game Layout Container -->
+  <main class="flex-1 w-full max-w-7xl mx-auto flex flex-col items-center justify-center min-h-0 relative px-2">
+    
+    <!-- STAGE: Start Configuration Screen -->
+    <div id="start-screen" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md rounded-2xl border-2 border-cyan-500 z-50 flex flex-col items-center justify-center p-6 text-center max-w-xl mx-auto my-auto h-fit shadow-[0_0_50px_rgba(0,246,255,0.3)]">
+      <h2 class="text-2xl md:text-4xl font-bold text-cyan-400 mb-6 tracking-wider neon-text-cyan">
+        CYBER GRID CONFIG
+      </h2>
+
+      <!-- Mode Selector -->
+      <div class="w-full mb-5">
+        <label class="block text-purple-400 text-xs md:text-sm font-semibold mb-2 tracking-widest">GAME MODE</label>
+        <div class="flex gap-4 justify-center">
+          <button id="mode-1p-btn" class="flex-1 py-2 rounded-lg border-2 border-cyan-400 text-cyan-400 font-bold bg-cyan-950/30 shadow-[0_0_10px_rgba(0,246,255,0.2)] hover:bg-cyan-500 hover:text-black transition-all">
+            1 PLAYER (1인용)
+          </button>
+          <button id="mode-2p-btn" class="flex-1 py-2 rounded-lg border-2 border-slate-600 text-slate-400 font-bold bg-slate-950/30 hover:border-pink-500 hover:text-pink-400 hover:bg-pink-950/10 transition-all">
+            2 PLAYERS (2인용)
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Names Settings -->
+      <div class="w-full mb-5 flex flex-col gap-3">
+        <div>
+          <label id="p1-label" class="block text-cyan-400 text-xs font-semibold mb-1 tracking-widest">PLAYER 1 NAME</label>
+          <input type="text" id="p1-name-input" value="CYBER_1" class="w-full neon-input py-2 text-sm max-w-md mx-auto" maxlength="10">
+        </div>
+        <div id="p2-name-container" class="hidden">
+          <label class="block text-pink-400 text-xs font-semibold mb-1 tracking-widest">PLAYER 2 NAME</label>
+          <input type="text" id="p2-name-input" value="CYBER_2" class="w-full neon-input py-2 text-sm max-w-md mx-auto !border-pink-500 focus:!border-cyan-400" maxlength="10">
+        </div>
+      </div>
+
+      <!-- Difficulty Selection -->
+      <div class="w-full mb-6">
+        <label class="block text-purple-400 text-xs md:text-sm font-semibold mb-2 tracking-widest">DIFFICULTY LEVEL</label>
+        <div class="flex gap-2 justify-center">
+          <button id="diff-easy" class="flex-1 py-1 px-2 text-xs md:text-sm rounded border border-green-500 text-green-400 bg-green-950/20 font-semibold hover:bg-green-500 hover:text-black transition-all">
+            EASY
+          </button>
+          <button id="diff-normal" class="flex-1 py-1 px-2 text-xs md:text-sm rounded border-2 border-cyan-400 text-cyan-400 bg-cyan-950/30 font-bold shadow-[0_0_8px_rgba(0,246,255,0.2)]">
+            NORMAL
+          </button>
+          <button id="diff-hard" class="flex-1 py-1 px-2 text-xs md:text-sm rounded border border-red-500 text-red-500 bg-red-950/20 font-semibold hover:bg-red-500 hover:text-black transition-all">
+            HARD
+          </button>
+        </div>
+      </div>
+
+      <!-- Play Button -->
+      <button id="start-btn" class="w-full max-w-xs py-3 px-6 bg-gradient-to-r from-cyan-500 to-pink-500 hover:from-cyan-400 hover:to-pink-400 text-black font-extrabold text-lg rounded-xl shadow-[0_0_20px_rgba(0,246,255,0.5)] transform hover:scale-105 active:scale-95 transition-all tracking-widest">
+        GRID CONNECT
+      </button>
+    </div>
+
+    <!-- STAGE: Active Dual/Single Arena Layout -->
+    <div id="game-arena" class="w-full h-full flex flex-row items-stretch justify-center gap-4 md:gap-8 opacity-40 transition-opacity duration-500 pointer-events-none">
+      
+      <!-- Player 1 Panel -->
+      <div id="p1-area" class="flex flex-row items-stretch gap-2 md:gap-4 flex-1 max-w-[480px]">
+        <div class="relative flex-1 flex items-center justify-center rounded-xl border-2 neon-border-cyan bg-slate-950/70 p-1 overflow-hidden">
+          <canvas id="p1-board" class="w-full h-full object-contain"></canvas>
+          <div class="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded border border-cyan-400 text-[10px] text-cyan-400" id="p1-tag-display">P1: CYBER_1</div>
+          
+          <!-- Individual Game Over Indicator -->
+          <div id="p1-dead-overlay" class="absolute inset-0 bg-black/80 flex items-center justify-center flex-col hidden z-10">
+            <h3 class="text-red-500 font-extrabold text-xl tracking-widest animate-pulse">GRID RETIRED</h3>
+          </div>
+        </div>
+
+        <!-- Dashboard P1 -->
+        <div class="w-16 md:w-24 flex flex-col justify-start gap-2 flex-shrink-0 text-[10px] md:text-xs">
+          <!-- Next piece -->
+          <div class="bg-slate-950/80 border border-cyan-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(0,246,255,0.2)]">
+            <span class="text-cyan-400 block font-bold text-[8px] mb-1">NEXT</span>
+            <canvas id="p1-next-canvas" width="60" height="60" class="mx-auto rounded bg-black/50"></canvas>
+          </div>
+          <!-- Score -->
+          <div class="bg-slate-950/80 border border-cyan-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(0,246,255,0.2)]">
+            <span class="text-cyan-400 block font-bold text-[8px] mb-1">SCORE</span>
+            <div id="p1-score" class="font-extrabold text-white text-[12px] md:text-[16px] truncate">0</div>
+          </div>
+          <!-- Lines -->
+          <div class="bg-slate-950/80 border border-cyan-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(0,246,255,0.2)]">
+            <span class="text-cyan-400 block font-bold text-[8px] mb-1">LINES</span>
+            <div id="p1-lines" class="font-extrabold text-white text-[12px] md:text-[16px]">0</div>
+          </div>
+          <!-- Level -->
+          <div class="bg-slate-950/80 border border-cyan-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(0,246,255,0.2)]">
+            <span class="text-cyan-400 block font-bold text-[8px] mb-1">LEVEL</span>
+            <div id="p1-level" class="font-extrabold text-cyan-400 text-[12px] md:text-[16px]">1</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player 2 Panel (Dynamically Enabled/Disabled) -->
+      <div id="p2-area" class="hidden flex-row items-stretch gap-2 md:gap-4 flex-1 max-w-[480px]">
+        <div class="relative flex-1 flex items-center justify-center rounded-xl border-2 neon-border-magenta bg-slate-950/70 p-1 overflow-hidden">
+          <canvas id="p2-board" class="w-full h-full object-contain"></canvas>
+          <div class="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded border border-pink-500 text-[10px] text-pink-400" id="p2-tag-display">P2: CYBER_2</div>
+          
+          <!-- Individual Game Over Indicator -->
+          <div id="p2-dead-overlay" class="absolute inset-0 bg-black/80 flex items-center justify-center flex-col hidden z-10">
+            <h3 class="text-red-500 font-extrabold text-xl tracking-widest animate-pulse">GRID RETIRED</h3>
+          </div>
+        </div>
+
+        <!-- Dashboard P2 -->
+        <div class="w-16 md:w-24 flex flex-col justify-start gap-2 flex-shrink-0 text-[10px] md:text-xs">
+          <!-- Next piece -->
+          <div class="bg-slate-950/80 border border-pink-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(255,0,229,0.2)]">
+            <span class="text-pink-400 block font-bold text-[8px] mb-1">NEXT</span>
+            <canvas id="p2-next-canvas" width="60" height="60" class="mx-auto rounded bg-black/50"></canvas>
+          </div>
+          <!-- Score -->
+          <div class="bg-slate-950/80 border border-pink-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(255,0,229,0.2)]">
+            <span class="text-pink-400 block font-bold text-[8px] mb-1">SCORE</span>
+            <div id="p2-score" class="font-extrabold text-white text-[12px] md:text-[16px] truncate">0</div>
+          </div>
+          <!-- Lines -->
+          <div class="bg-slate-950/80 border border-pink-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(255,0,229,0.2)]">
+            <span class="text-pink-400 block font-bold text-[8px] mb-1">LINES</span>
+            <div id="p2-lines" class="font-extrabold text-white text-[12px] md:text-[16px]">0</div>
+          </div>
+          <!-- Level -->
+          <div class="bg-slate-950/80 border border-pink-500 rounded-lg p-1.5 text-center shadow-[0_0_5px_rgba(255,0,229,0.2)]">
+            <span class="text-pink-400 block font-bold text-[8px] mb-1">LEVEL</span>
+            <div id="p2-level" class="font-extrabold text-pink-400 text-[12px] md:text-[16px]">1</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Final Game Over Screen (Winner declaration) -->
+    <div id="game-over-overlay" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md rounded-2xl border-2 border-pink-500 z-50 flex flex-col items-center justify-center p-6 text-center max-w-xl mx-auto my-auto h-fit shadow-[0_0_50px_rgba(255,0,229,0.3)] hidden">
+      <div id="victory-crown-container" class="hidden mb-1">
+        <svg class="w-16 h-16 fill-yellow-400 crown-glow" viewBox="0 0 24 24">
+          <!-- Detailed crown path -->
+          <path d="M2 18h20v2H2zm3-3h14V8.5l-3.5 3.5L12 5l-3.5 7L5 8.5V15z"/>
+        </svg>
+      </div>
+
+      <h2 class="text-3xl md:text-5xl font-black text-pink-500 tracking-wider mb-2 animate-pulse-glow">
+        SYSTEM SHUTDOWN
+      </h2>
+      <p id="winner-text" class="text-cyan-400 text-lg md:text-2xl font-bold tracking-widest mb-6"></p>
+      
+      <!-- Stats Summary -->
+      <div class="w-full max-w-md bg-slate-900/60 p-4 rounded-xl border border-purple-900/40 mb-6 text-left space-y-2">
+        <h4 class="text-purple-400 text-xs font-bold uppercase tracking-wider border-b border-purple-900/40 pb-1 mb-2">MATCH DATA</h4>
+        <div class="flex justify-between text-xs md:text-sm">
+          <span id="summary-p1-label" class="text-cyan-400 font-bold">CYBER_1:</span>
+          <span id="summary-p1-val" class="text-white font-mono">0 pts (0 Lines)</span>
+        </div>
+        <div id="summary-p2-container" class="flex justify-between text-xs md:text-sm hidden">
+          <span id="summary-p2-label" class="text-pink-400 font-bold">CYBER_2:</span>
+          <span id="summary-p2-val" class="text-white font-mono">0 pts (0 Lines)</span>
+        </div>
+      </div>
+
+      <button id="reconfigure-btn" class="py-3 px-8 bg-cyan-400 text-black font-extrabold rounded-lg tracking-widest shadow-[0_0_15px_rgba(0,246,255,0.4)] hover:bg-cyan-300 transition-all">
+        RE-CONFIGURE
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Adaptive Touch Controls Panel -->
+  <footer class="w-full flex-shrink-0 py-2 max-w-4xl mx-auto flex flex-col items-center gap-1.5">
+    
+    <!-- Keyboard/Control Helper Text -->
+    <div class="text-[9px] md:text-[10px] text-purple-400/80 text-center tracking-wide font-semibold hidden md:block">
+      1P Controls: [A][D] Move | [W] Rotate | [S] Drop | [F] or [Space] Hard Drop<br>
+      2P Controls: [←][→] Move | [↑] Rotate | [↓] Drop | [Enter] Hard Drop
+    </div>
+
+    <!-- P1 Virtual D-Pad -->
+    <div id="touch-controls-container" class="w-full flex justify-between gap-4 px-2">
+      <!-- P1 Controls Wrapper -->
+      <div id="touch-p1" class="flex-1 flex gap-1.5 justify-center">
+        <button id="btn-p1-left" class="touch-btn-cyan flex-1 h-11 md:h-14 rounded-lg bg-cyan-950/20 border-2 border-cyan-500 text-cyan-400 flex items-center justify-center font-black active:bg-cyan-500 active:text-black shadow-[0_0_5px_rgba(0,246,255,0.2)]">←</button>
+        <button id="btn-p1-up" class="touch-btn-cyan flex-1 h-11 md:h-14 rounded-lg bg-cyan-950/20 border-2 border-cyan-500 text-cyan-400 flex items-center justify-center font-black active:bg-cyan-500 active:text-black shadow-[0_0_5px_rgba(0,246,255,0.2)]">↻</button>
+        <button id="btn-p1-right" class="touch-btn-cyan flex-1 h-11 md:h-14 rounded-lg bg-cyan-950/20 border-2 border-cyan-500 text-cyan-400 flex items-center justify-center font-black active:bg-cyan-500 active:text-black shadow-[0_0_5px_rgba(0,246,255,0.2)]">→</button>
+        <button id="btn-p1-down" class="touch-btn-cyan flex-1 h-11 md:h-14 rounded-lg bg-cyan-950/20 border-2 border-cyan-500 text-cyan-400 flex items-center justify-center font-black active:bg-cyan-500 active:text-black shadow-[0_0_5px_rgba(0,246,255,0.2)]">↓</button>
+        <button id="btn-p1-hard" class="touch-btn-cyan flex-1 h-11 md:h-14 rounded-lg bg-cyan-950/20 border-2 border-cyan-500 text-cyan-400 flex items-center justify-center font-bold text-[10px] active:bg-cyan-500 active:text-black shadow-[0_0_5px_rgba(0,246,255,0.2)]">DROP</button>
+      </div>
+
+      <!-- P2 Controls Wrapper (Hidden initially) -->
+      <div id="touch-p2" class="hidden flex-1 flex gap-1.5 justify-center">
+        <button id="btn-p2-left" class="touch-btn-magenta flex-1 h-11 md:h-14 rounded-lg bg-pink-950/20 border-2 border-pink-500 text-pink-400 flex items-center justify-center font-black active:bg-pink-500 active:text-black shadow-[0_0_5px_rgba(255,0,229,0.2)]">←</button>
+        <button id="btn-p2-up" class="touch-btn-magenta flex-1 h-11 md:h-14 rounded-lg bg-pink-950/20 border-2 border-pink-500 text-pink-400 flex items-center justify-center font-black active:bg-pink-500 active:text-black shadow-[0_0_5px_rgba(255,0,229,0.2)]">↻</button>
+        <button id="btn-p2-right" class="touch-btn-magenta flex-1 h-11 md:h-14 rounded-lg bg-pink-950/20 border-2 border-pink-500 text-pink-400 flex items-center justify-center font-black active:bg-pink-500 active:text-black shadow-[0_0_5px_rgba(255,0,229,0.2)]">→</button>
+        <button id="btn-p2-down" class="touch-btn-magenta flex-1 h-11 md:h-14 rounded-lg bg-pink-950/20 border-2 border-pink-500 text-pink-400 flex items-center justify-center font-black active:bg-pink-500 active:text-black shadow-[0_0_5px_rgba(255,0,229,0.2)]">↓</button>
+        <button id="btn-p2-hard" class="touch-btn-magenta flex-1 h-11 md:h-14 rounded-lg bg-pink-950/20 border-2 border-pink-500 text-pink-400 flex items-center justify-center font-bold text-[10px] active:bg-pink-500 active:text-black shadow-[0_0_5px_rgba(255,0,229,0.2)]">DROP</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Game Rules Constants
+    const COLS = 10;
+    const ROWS = 20;
+
+    // Classic Neon Color Scheme mapping
+    const NEON = {
+      I: '#00f6ff', // Cyan
+      O: '#ffe600', // Yellow
+      T: '#b400ff', // Purple
+      S: '#00ff85', // Neon Green
+      Z: '#ff0044', // Hot Red
+      J: '#3a6bff', // Neon Blue
+      L: '#ff8c00'  // Amber Orange
+    };
+
+    const SHAPES = {
+      I: [[1, 1, 1, 1]],
+      O: [[1, 1], [1, 1]],
+      T: [[0, 1, 0], [1, 1, 1]],
+      S: [[0, 1, 1], [1, 1, 0]],
+      Z: [[1, 1, 0], [0, 1, 1]],
+      J: [[1, 0, 0], [1, 1, 1]],
+      L: [[0, 0, 1], [1, 1, 1]]
+    };
+
+    const TYPES = Object.keys(SHAPES);
+
+    // Global Speed Mapping based on chosen Difficulty
+    const DIFFICULTY_SETTINGS = {
+      easy: { startSpeed: 1000, speedFactor: 40, minSpeed: 150 },
+      normal: { startSpeed: 700, speedFactor: 60, minSpeed: 100 },
+      hard: { startSpeed: 400, speedFactor: 75, minSpeed: 60 }
+    };
+
+    let activeDifficulty = 'normal';
+    let is2PlayerMode = false;
+    let gameLoopRunning = false;
+    let players = [];
+
+    // Helper: Generate Random Tetris Piece Type
+    function randomType() {
+      return TYPES[Math.floor(Math.random() * TYPES.length)];
+    }
+
+    // Helper: Matrix rotation clockwise
+    function rotateMatrix(matrix) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const result = Array.from({ length: cols }, () => Array(rows).fill(0));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          result[c][rows - 1 - r] = matrix[r][c];
+        }
+      }
+      return result;
+    }
+
+    // Player Class managing separate board contexts
+    class TetrisPlayer {
+      constructor(playerId, name, boardId, nextCanvasId, scoreId, linesId, levelId, deadOverlayId, accentColor) {
+        this.id = playerId;
+        this.name = name;
+        this.accentColor = accentColor;
+        
+        // DOM bindings
+        this.canvas = document.getElementById(boardId);
+        this.ctx = this.canvas.getContext('2d');
+        this.nextCanvas = document.getElementById(nextCanvasId);
+        this.nextCtx = this.nextCanvas.getContext('2d');
+        
+        this.scoreElem = document.getElementById(scoreId);
+        this.linesElem = document.getElementById(linesId);
+        this.levelElem = document.getElementById(levelId);
+        this.deadOverlay = document.getElementById(deadOverlayId);
+        
+        this.blockSize = 24;
+        this.reset();
+      }
+
+      reset() {
+        this.board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        this.score = 0;
+        this.lines = 0;
+        this.level = 1;
+        
+        // Calculate speed configs based on active difficulty
+        const diffConfig = DIFFICULTY_SETTINGS[activeDifficulty];
+        this.startSpeed = diffConfig.startSpeed;
+        this.dropInterval = diffConfig.startSpeed;
+        
+        this.dropCounter = 0;
+        this.flashRows = [];
+        this.flashTimer = 0;
+        this.isDead = false;
+
+        this.nextType = randomType();
+        this.spawnPiece();
+        this.updateUI();
+        this.resize();
+        
+        if (this.deadOverlay) {
+          this.deadOverlay.classList.add('hidden');
+        }
+      }
+
+      resize() {
+        // Adjust grid blocks fluidly based on layout wrap
+        const wrapHeight = this.canvas.parentElement.clientHeight - 8;
+        this.blockSize = Math.floor(wrapHeight / ROWS);
+        if (this.blockSize < 10) this.blockSize = 10;
+        
+        this.canvas.width = this.blockSize * COLS;
+        this.canvas.height = this.blockSize * ROWS;
+      }
+
+      spawnPiece() {
+        this.currentType = this.nextType;
+        this.nextType = randomType();
+        this.current = SHAPES[this.currentType].map(row => row.slice());
+        this.currentX = Math.floor((COLS - this.current[0].length) / 2);
+        this.currentY = 0;
+
+        if (this.collides(this.current, this.currentX, this.currentY)) {
+          this.gameOver();
+        }
+        this.drawNext();
+      }
+
+      collides(matrix, offX, offY) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c]) {
+              const x = offX + c;
+              const y = offY + r;
+              if (x < 0 || x >= COLS || y >= ROWS) return true;
+              if (y >= 0 && this.board[y][x]) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      merge() {
+        for (let r = 0; r < this.current.length; r++) {
+          for (let c = 0; c < this.current[r].length; c++) {
+            if (this.current[r][c]) {
+              const x = this.currentX + c;
+              const y = this.currentY + r;
+              if (y >= 0) this.board[y][x] = this.currentType;
+            }
+          }
+        }
+      }
+
+      clearLines() {
+        let cleared = [];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (this.board[r].every(cell => cell)) {
+            cleared.push(r);
+          }
+        }
+        
+        if (cleared.length > 0) {
+          this.flashRows = cleared;
+          this.flashTimer = 250;
+          setTimeout(() => {
+            cleared.forEach(r => {
+              this.board.splice(r, 1);
+              this.board.unshift(Array(COLS).fill(null));
+            });
+            
+            // Score multipliers
+            const basePoints = cleared.length * 100;
+            const diffMultiplier = activeDifficulty === 'easy' ? 1 : activeDifficulty === 'normal' ? 1.5 : 2;
+            
+            this.score += Math.floor(basePoints * diffMultiplier * this.level);
+            this.lines += cleared.length;
+            this.level = Math.floor(this.lines / 10) + 1;
+            
+            // Adjust drop speed
+            const diffConfig = DIFFICULTY_SETTINGS[activeDifficulty];
+            this.dropInterval = Math.max(diffConfig.minSpeed, this.startSpeed - (this.level - 1) * diffConfig.speedFactor);
+            
+            this.updateUI();
+            this.flashRows = [];
+          }, 250);
+        }
+      }
+
+      updateUI() {
+        this.scoreElem.textContent = this.score;
+        this.linesElem.textContent = this.lines;
+        this.levelElem.textContent = this.level;
+      }
+
+      move(dx) {
+        if (this.isDead) return;
+        if (!this.collides(this.current, this.currentX + dx, this.currentY)) {
+          this.currentX += dx;
+          this.draw();
+        }
+      }
+
+      rotate() {
+        if (this.isDead) return;
+        const rotated = rotateMatrix(this.current);
+        let offX = this.currentX;
+        
+        // Wall kick attempt
+        if (this.collides(rotated, this.currentX, this.currentY)) {
+          if (!this.collides(rotated, this.currentX - 1, this.currentY)) offX = this.currentX - 1;
+          else if (!this.collides(rotated, this.currentX + 1, this.currentY)) offX = this.currentX + 1;
+          else if (!this.collides(rotated, this.currentX - 2, this.currentY)) offX = this.currentX - 2;
+          else if (!this.collides(rotated, this.currentX + 2, this.currentY)) offX = this.currentX + 2;
+          else return; // Cant rotate
+        }
+        this.current = rotated;
+        this.currentX = offX;
+        this.draw();
+      }
+
+      softDrop() {
+        if (this.isDead) return;
+        if (!this.collides(this.current, this.currentX, this.currentY + 1)) {
+          this.currentY++;
+          this.score += 1;
+          this.updateUI();
+        } else {
+          this.merge();
+          this.clearLines();
+          this.spawnPiece();
+        }
+        this.draw();
+      }
+
+      hardDrop() {
+        if (this.isDead) return;
+        let points = 0;
+        while (!this.collides(this.current, this.currentX, this.currentY + 1)) {
+          this.currentY++;
+          points += 2;
+        }
+        this.score += points;
+        this.merge();
+        this.clearLines();
+        this.spawnPiece();
+        this.updateUI();
+        this.draw();
+      }
+
+      gameOver() {
+        this.isDead = true;
+        if (this.deadOverlay) {
+          this.deadOverlay.classList.remove('hidden');
+        }
+        // Check global game-over bounds
+        checkMatchProgress();
+      }
+
+      drawCell(c, x, y, type, alpha) {
+        const color = NEON[type] || this.accentColor;
+        const px = x * this.blockSize;
+        const py = y * this.blockSize;
+        
+        c.save();
+        c.globalAlpha = alpha !== undefined ? alpha : 1;
+        c.fillStyle = color;
+        c.shadowColor = color;
+        c.shadowBlur = 12;
+        c.fillRect(px + 1.5, py + 1.5, this.blockSize - 3, this.blockSize - 3);
+        c.shadowBlur = 0;
+        
+        // Inner reflective block gloss
+        c.strokeStyle = 'rgba(255,255,255,0.45)';
+        c.lineWidth = 1;
+        c.strokeRect(px + 1.5, py + 1.5, this.blockSize - 3, this.blockSize - 3);
+        c.restore();
+      }
+
+      draw() {
+        this.ctx.fillStyle = 'rgba(6, 3, 15, 0.95)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // Subtly rendered background tech matrix grid lines
+        this.ctx.strokeStyle = 'rgba(150, 50, 255, 0.05)';
+        this.ctx.lineWidth = 1;
+        for (let x = 0; x <= COLS; x++) {
+          this.ctx.beginPath();
+          this.ctx.moveTo(x * this.blockSize, 0);
+          this.ctx.lineTo(x * this.blockSize, this.canvas.height);
+          this.ctx.stroke();
+        }
+        for (let y = 0; y <= ROWS; y++) {
+          this.ctx.beginPath();
+          this.ctx.moveTo(0, y * this.blockSize);
+          this.ctx.lineTo(this.canvas.width, y * this.blockSize);
+          this.ctx.stroke();
+        }
+
+        // Draw solid landing board blocks
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (this.board[r][c]) {
+              const isFlashing = this.flashRows.includes(r);
+              const alpha = isFlashing ? (this.flashTimer % 100 < 50 ? 0.3 : 1.0) : 1.0;
+              this.drawCell(this.ctx, c, r, this.board[r][c], alpha);
+            }
+          }
+        }
+
+        // Draw active falling piece
+        if (this.current && !this.isDead) {
+          for (let r = 0; r < this.current.length; r++) {
+            for (let c = 0; c < this.current[r].length; c++) {
+              if (this.current[r][c]) {
+                const y = this.currentY + r;
+                if (y >= 0) {
+                  this.drawCell(this.ctx, this.currentX + c, y, this.currentType);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Draw Next Piece Matrix Preview
+      drawNext() {
+        this.nextCtx.clearRect(0, 0, this.nextCanvas.width, this.nextCanvas.height);
+        const shape = SHAPES[this.nextType];
+        const size = 12;
+        const offX = (this.nextCanvas.width - shape[0].length * size) / 2;
+        const offY = (this.nextCanvas.height - shape.length * size) / 2;
+        const color = NEON[this.nextType];
+
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              this.nextCtx.save();
+              this.nextCtx.fillStyle = color;
+              this.nextCtx.shadowColor = color;
+              this.nextCtx.shadowBlur = 8;
+              this.nextCtx.fillRect(offX + c * size + 1, offY + r * size + 1, size - 2, size - 2);
+              this.nextCtx.restore();
+            }
+          }
+        }
+      }
+    }
+
+    // Check match limits / Game Over conditions
+    function checkMatchProgress() {
+      if (is2PlayerMode) {
+        // 2인용 모드에서는 한 명이라도 죽는 순간 즉시 매치 종료!
+        const anyDead = players.some(p => p.isDead);
+        if (anyDead) {
+          endGame();
+        }
+      } else {
+        // 1인용 모드에서는 플레이어가 죽었을 때 종료
+        if (players[0].isDead) {
+          endGame();
+        }
+      }
+    }
+
+    function playVictoryFanfare() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        
+        // Fast energetic arpeggio: C4 -> E4 -> G4 -> C5 -> E5 -> G5 -> C6 (Held)
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, index) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          
+          osc.type = index === notes.length - 1 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + index * 0.12);
+          
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(0.15, now + index * 0.12 + 0.02);
+          
+          // Sustain and fade of the final note
+          if (index === notes.length - 1) {
+            gain.gain.setValueAtTime(0.2, now + index * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+            osc.stop(now + 1.8);
+          } else {
+            gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.12 + 0.25);
+            osc.stop(now + index * 0.12 + 0.3);
+          }
+          
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + index * 0.12);
+        });
+      } catch (err) {
+        console.warn('Audio Context is blocked or not supported yet: ', err);
+      }
+    }
+
+    function shootConfetti(colors) {
+      const duration = 3 * 1000;
+      const end = Date.now() + duration;
+
+      // Side cannons launching confetti inward
+      (function frame() {
+        confetti({
+          particleCount: 5,
+          angle: 60,
+          spread: 60,
+          origin: { x: 0, y: 0.8 },
+          colors: colors
+        });
+        confetti({
+          particleCount: 5,
+          angle: 120,
+          spread: 60,
+          origin: { x: 1, y: 0.8 },
+          colors: colors
+        });
+
+        if (Date.now() < end) {
+          requestAnimationFrame(frame);
+        }
+      }());
+
+      // Main big center bursts
+      setTimeout(() => {
+        confetti({
+          particleCount: 100,
+          spread: 80,
+          origin: { y: 0.6 },
+          colors: colors
+        });
+      }, 100);
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 70,
+          spread: 120,
+          origin: { y: 0.5 },
+          colors: colors
+        });
+      }, 500);
+    }
+
+    function endGame() {
+      gameLoopRunning = false;
+      
+      const winnerText = document.getElementById('winner-text');
+      const overOverlay = document.getElementById('game-over-overlay');
+      const crownContainer = document.getElementById('victory-crown-container');
+      
+      // Default hide crown
+      crownContainer.classList.add('hidden');
+      winnerText.classList.remove('winner-pop');
+
+      // Update data displays
+      document.getElementById('summary-p1-label').textContent = `${players[0].name}:`;
+      document.getElementById('summary-p1-val').textContent = `${players[0].score} pts (${players[0].lines} Lines)`;
+      
+      if (is2PlayerMode && players[1]) {
+        document.getElementById('summary-p2-container').classList.remove('hidden');
+        document.getElementById('summary-p2-label').textContent = `${players[1].name}:`;
+        document.getElementById('summary-p2-val').textContent = `${players[1].score} pts (${players[1].lines} Lines)`;
+        
+        const p1Dead = players[0].isDead;
+        const p2Dead = players[1].isDead;
+
+        if (p1Dead && !p2Dead) {
+          // P1이 먼저 죽었으므로 생존한 P2(Pink)의 승리!
+          winnerText.textContent = `👑 WINNER: ${players[1].name.toUpperCase()}!`;
+          winnerText.className = "text-pink-400 text-lg md:text-2xl font-bold tracking-widest mb-6 neon-text-magenta winner-pop";
+          crownContainer.classList.remove('hidden');
+          
+          playVictoryFanfare();
+          shootConfetti(['#ff00e5', '#b400ff', '#ff0044']);
+
+        } else if (p2Dead && !p1Dead) {
+          // P2가 먼저 죽었으므로 생존한 P1(Cyan)의 승리!
+          winnerText.textContent = `👑 WINNER: ${players[0].name.toUpperCase()}!`;
+          winnerText.className = "text-cyan-400 text-lg md:text-2xl font-bold tracking-widest mb-6 neon-text-cyan winner-pop";
+          crownContainer.classList.remove('hidden');
+          
+          playVictoryFanfare();
+          shootConfetti(['#00f6ff', '#b400ff', '#00ff85']);
+
+        } else {
+          // 두 명이 동시에 게임오버가 되었거나 특수한 예외 케이스의 경우 점수로 비교
+          if (players[0].score > players[1].score) {
+            winnerText.textContent = `👑 WINNER: ${players[0].name.toUpperCase()}!`;
+            winnerText.className = "text-cyan-400 text-lg md:text-2xl font-bold tracking-widest mb-6 neon-text-cyan winner-pop";
+            crownContainer.classList.remove('hidden');
+            playVictoryFanfare();
+            shootConfetti(['#00f6ff', '#b400ff', '#00ff85']);
+          } else if (players[1].score > players[0].score) {
+            winnerText.textContent = `👑 WINNER: ${players[1].name.toUpperCase()}!`;
+            winnerText.className = "text-pink-400 text-lg md:text-2xl font-bold tracking-widest mb-6 neon-text-magenta winner-pop";
+            crownContainer.classList.remove('hidden');
+            playVictoryFanfare();
+            shootConfetti(['#ff00e5', '#b400ff', '#ff0044']);
+          } else {
+            // 완벽한 무승부
+            winnerText.textContent = "DRAW: PERFECT MATCH!";
+            winnerText.className = "text-purple-400 text-lg md:text-2xl font-bold tracking-widest mb-6 animate-pulse";
+            shootConfetti(['#b400ff', '#ffffff']);
+          }
+        }
+      } else {
+        document.getElementById('summary-p2-container').classList.add('hidden');
+        winnerText.textContent = `${players[0].name.toUpperCase()} SHUTDOWN`;
+        winnerText.className = "text-cyan-400 text-lg md:text-2xl font-bold tracking-widest mb-6 neon-text-cyan";
+      }
+
+      overOverlay.classList.remove('hidden');
+    }
+
+    // Main Unified Animation Frame update loop
+    let lastTime = 0;
+    function globalUpdate(time = 0) {
+      if (!gameLoopRunning) return;
+      const delta = time - lastTime;
+      lastTime = time;
+
+      players.forEach(player => {
+        if (player.isDead) return;
+
+        player.dropCounter += delta;
+        if (player.flashRows.length > 0) {
+          player.flashTimer -= delta;
+        }
+
+        if (player.dropCounter > player.dropInterval) {
+          player.softDrop();
+          player.dropCounter = 0;
+        }
+        player.draw();
+      });
+
+      requestAnimationFrame(globalUpdate);
+    }
+
+    // Keyboard controls receiver
+    document.addEventListener('keydown', (e) => {
+      if (!gameLoopRunning) return;
+
+      // P1 Keyboard Controls: WASD/F (or Space)
+      if (!players[0].isDead) {
+        switch(e.key.toLowerCase()) {
+          case 'a': players[0].move(-1); break;
+          case 'd': players[0].move(1); break;
+          case 's': players[0].softDrop(); break;
+          case 'w': players[0].rotate(); break;
+          case 'f':
+          case ' ': // Space drops P1 hard
+            e.preventDefault();
+            players[0].hardDrop(); 
+            break;
+        }
+      }
+
+      // P2 Keyboard Controls (Activated in 2P mode): Arrows & Enter
+      if (is2PlayerMode && players[1] && !players[1].isDead) {
+        switch(e.key) {
+          case 'ArrowLeft': players[1].move(-1); break;
+          case 'ArrowRight': players[1].move(1); break;
+          case 'ArrowDown': players[1].softDrop(); break;
+          case 'ArrowUp': players[1].rotate(); break;
+          case 'Enter': 
+            e.preventDefault();
+            players[1].hardDrop(); 
+            break;
+        }
+      }
+    });
+
+    // START CONFIG SCREEN EVENT HANDLERS
+    const mode1pBtn = document.getElementById('mode-1p-btn');
+    const mode2pBtn = document.getElementById('mode-2p-btn');
+    const p2NameContainer = document.getElementById('p2-name-container');
+    const p1Label = document.getElementById('p1-label');
+
+    mode1pBtn.addEventListener('click', () => {
+      is2PlayerMode = false;
+      mode1pBtn.className = "flex-1 py-2 rounded-lg border-2 border-cyan-400 text-cyan-400 font-bold bg-cyan-950/30 shadow-[0_0_10px_rgba(0,246,255,0.2)] hover:bg-cyan-500 hover:text-black transition-all";
+      mode2pBtn.className = "flex-1 py-2 rounded-lg border-2 border-slate-600 text-slate-400 font-bold bg-slate-950/30 hover:border-pink-500 hover:text-pink-400 transition-all";
+      p2NameContainer.classList.add('hidden');
+      p1Label.textContent = "PLAYER NAME";
+    });
+
+    mode2pBtn.addEventListener('click', () => {
+      is2PlayerMode = true;
+      mode2pBtn.className = "flex-1 py-2 rounded-lg border-2 border-pink-500 text-pink-400 font-bold bg-pink-950/30 shadow-[0_0_10px_rgba(255,0,229,0.2)] hover:bg-pink-500 hover:text-black transition-all";
+      mode1pBtn.className = "flex-1 py-2 rounded-lg border-2 border-slate-600 text-slate-400 font-bold bg-slate-950/30 hover:border-cyan-500 hover:text-cyan-400 transition-all";
+      p2NameContainer.classList.remove('hidden');
+      p1Label.textContent = "PLAYER 1 NAME";
+    });
+
+    // Difficulty buttons group selection
+    const diffButtons = {
+      easy: document.getElementById('diff-easy'),
+      normal: document.getElementById('diff-normal'),
+      hard: document.getElementById('diff-hard')
+    };
+
+    function setDifficulty(level) {
+      activeDifficulty = level;
+      Object.keys(diffButtons).forEach(key => {
+        if (key === level) {
+          diffButtons[key].className = `flex-1 py-1 px-2 text-xs md:text-sm rounded-lg border-2 font-black shadow-lg transition-all ${
+            key === 'easy' ? 'border-green-500 text-green-400 bg-green-950/40 shadow-green-500/20' :
+            key === 'normal' ? 'border-cyan-400 text-cyan-400 bg-cyan-950/40 shadow-cyan-400/20' :
+            'border-red-500 text-red-500 bg-red-950/40 shadow-red-500/20'
+          }`;
+        } else {
+          diffButtons[key].className = "flex-1 py-1 px-2 text-xs md:text-sm rounded border border-slate-700 text-slate-400 bg-transparent hover:border-slate-500 transition-all";
+        }
+      });
+    }
+
+    diffButtons.easy.addEventListener('click', () => setDifficulty('easy'));
+    diffButtons.normal.addEventListener('click', () => setDifficulty('normal'));
+    diffButtons.hard.addEventListener('click', () => setDifficulty('hard'));
+
+    // Start action
+    document.getElementById('start-btn').addEventListener('click', () => {
+      initializeAndStartGame();
+    });
+
+    document.getElementById('reconfigure-btn').addEventListener('click', () => {
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('game-arena').classList.add('opacity-40');
+      document.getElementById('game-arena').classList.add('pointer-events-none');
+    });
+
+    function initializeAndStartGame() {
+      const p1Name = document.getElementById('p1-name-input').value.trim() || "CYBER_1";
+      const p2Name = document.getElementById('p2-name-input').value.trim() || "CYBER_2";
+      
+      // Toggle side-by-side or singular viewports
+      const p2Area = document.getElementById('p2-area');
+      const touchP2Controls = document.getElementById('touch-p2');
+      
+      document.getElementById('p1-tag-display').textContent = `P1: ${p1Name}`;
+      
+      players = [];
+      // Instantiate Player 1
+      players.push(new TetrisPlayer(0, p1Name, 'p1-board', 'p1-next-canvas', 'p1-score', 'p1-lines', 'p1-level', 'p1-dead-overlay', '#00f6ff'));
+
+      if (is2PlayerMode) {
+        p2Area.classList.remove('hidden');
+        p2Area.classList.add('flex');
+        touchP2Controls.classList.remove('hidden');
+        touchP2Controls.classList.add('flex');
+        document.getElementById('p2-tag-display').textContent = `P2: ${p2Name}`;
+        
+        // Instantiate Player 2
+        players.push(new TetrisPlayer(1, p2Name, 'p2-board', 'p2-next-canvas', 'p2-score', 'p2-lines', 'p2-level', 'p2-dead-overlay', '#ff00e5'));
+      } else {
+        p2Area.classList.add('hidden');
+        p2Area.classList.remove('flex');
+        touchP2Controls.classList.add('hidden');
+        touchP2Controls.classList.remove('flex');
+      }
+
+      // Hide landing page overlay
+      document.getElementById('start-screen').classList.add('hidden');
+      const arena = document.getElementById('game-arena');
+      arena.classList.remove('opacity-40');
+      arena.classList.remove('pointer-events-none');
+
+      // Kick off loops
+      players.forEach(p => p.reset());
+      gameLoopRunning = true;
+      lastTime = performance.now();
+      
+      // Fluid canvas resize
+      resizeAllCanvases();
+      globalUpdate();
+    }
+
+    // Touch events configuration (P1 & P2 Virtual Keyboards)
+    function setupTouchEvents() {
+      // P1 Touch Buttons Bindings
+      document.getElementById('btn-p1-left').addEventListener('click', () => gameLoopRunning && players[0] && players[0].move(-1));
+      document.getElementById('btn-p1-right').addEventListener('click', () => gameLoopRunning && players[0] && players[0].move(1));
+      document.getElementById('btn-p1-up').addEventListener('click', () => gameLoopRunning && players[0] && players[0].rotate());
+      document.getElementById('btn-p1-down').addEventListener('click', () => gameLoopRunning && players[0] && players[0].softDrop());
+      document.getElementById('btn-p1-hard').addEventListener('click', () => gameLoopRunning && players[0] && players[0].hardDrop());
+
+      // P2 Touch Buttons Bindings
+      document.getElementById('btn-p2-left').addEventListener('click', () => gameLoopRunning && players[1] && players[1].move(-1));
+      document.getElementById('btn-p2-right').addEventListener('click', () => gameLoopRunning && players[1] && players[1].move(1));
+      document.getElementById('btn-p2-up').addEventListener('click', () => gameLoopRunning && players[1] && players[1].rotate());
+      document.getElementById('btn-p2-down').addEventListener('click', () => gameLoopRunning && players[1] && players[1].softDrop());
+      document.getElementById('btn-p2-hard').addEventListener('click', () => gameLoopRunning && players[1] && players[1].hardDrop());
+    }
+
+    function resizeAllCanvases() {
+      players.forEach(p => {
+        p.resize();
+        p.draw();
+        p.drawNext();
+      });
+    }
+
+    // Resize triggers
+    window.addEventListener('resize', () => {
+      resizeAllCanvases();
+    });
+
+    // Window load init
+    window.onload = function() {
+      setupTouchEvents();
+      setDifficulty('normal');
+    };
+  </script>
+</body>
+</html>
